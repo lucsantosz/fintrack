@@ -12,7 +12,7 @@ const navGroups = [
       { label: 'Visão geral', name: 'dashboard' },
       { label: 'Transações', name: 'transactions' },
       { label: 'Categorias', name: 'categories' },
-      { label: 'Relatórios', name: 'reports' },
+      { label: 'Mês a mês', name: 'reports' },
     ],
   },
   {

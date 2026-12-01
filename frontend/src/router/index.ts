@@ -50,7 +50,7 @@ const router = createRouter({
           component: () => import('@/views/CategoriesView.vue'),
         },
         {
-          path: 'relatorios',
+          path: 'mes-a-mes',
           name: 'reports',
           component: () => import('@/views/ReportsView.vue'),
         },
