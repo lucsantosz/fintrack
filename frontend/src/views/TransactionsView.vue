@@ -209,7 +209,7 @@ onMounted(() => {
       aria-label="Nova transação"
       title="Nova transação"
     >
-      <OhVueIcon name="io-add-circle-outline" :scale="2.6" aria-hidden="true" />
+      <OhVueIcon name="io-add-circle-outline" :scale="1.8" aria-hidden="true" />
     </RouterLink>
   </header>
 
@@ -359,8 +359,8 @@ onMounted(() => {
 .add {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   color: var(--accent);
   border-radius: 50%;
 }

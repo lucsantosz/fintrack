@@ -1,9 +1,18 @@
 <script setup lang="ts">
+import { OhVueIcon, addIcons } from 'oh-vue-icons'
+import { BiPersonCircle, ViFileTypeConfig } from 'oh-vue-icons/icons'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
+
+addIcons(BiPersonCircle, ViFileTypeConfig)
+
+const accountItems = [
+  { label: 'Perfil', name: 'profile', icon: 'bi-person-circle' },
+  { label: 'Configurações', name: 'settings', icon: 'vi-file-type-config' },
+]
 
 const navGroups = [
   {
@@ -13,13 +22,6 @@ const navGroups = [
       { label: 'Transações', name: 'transactions' },
       { label: 'Categorias', name: 'categories' },
       { label: 'Mês a mês', name: 'reports' },
-    ],
-  },
-  {
-    title: 'Conta',
-    items: [
-      { label: 'Perfil', name: 'profile' },
-      { label: 'Configurações', name: 'settings' },
     ],
   },
 ]
@@ -51,7 +53,21 @@ async function logout() {
       </nav>
 
       <div class="sidebar-footer">
-        <span class="user-name">{{ auth.user?.name }}</span>
+        <div class="user-row">
+          <span class="user-name">{{ auth.user?.name }}</span>
+          <div class="account">
+            <RouterLink
+              v-for="item in accountItems"
+              :key="item.name"
+              :to="{ name: item.name }"
+              class="account-link"
+              :aria-label="item.label"
+              :title="item.label"
+            >
+              <OhVueIcon :name="item.icon" aria-hidden="true" />
+            </RouterLink>
+          </div>
+        </div>
         <button type="button" class="btn btn-ghost" @click="logout">Sair</button>
       </div>
     </aside>
@@ -63,6 +79,53 @@ async function logout() {
 </template>
 
 <style scoped>
+.user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+
+.user-row .user-name {
+  min-width: 0;
+}
+
+.account {
+  display: flex;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+.account-link {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--sidebar-text);
+  border-radius: 50%;
+}
+
+/* Tamanho em pixels inteiros para o desenho sair mais nítido */
+.account-link :deep(svg) {
+  width: 24px;
+  height: 24px;
+  shape-rendering: geometricPrecision;
+}
+
+/* A engrenagem tem cores fixas; assim ela acompanha a cor do outro ícone */
+.account-link :deep(path) {
+  fill: currentColor;
+}
+
+.account-link:hover {
+  color: #fff;
+}
+
+.account-link.router-link-active {
+  color: var(--accent);
+}
+
 .brand {
   justify-content: center;
 }
