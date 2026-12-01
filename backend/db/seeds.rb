@@ -1,12 +1,12 @@
 DEFAULT_CATEGORIES = {
   "expense" => [
     "Alimentação", "Mercado", "Moradia", "Contas de casa", "Transporte", "Saúde", "Educação", "Lazer",
-    "Compras", "Vestuário", "Assinaturas", "Viagens", "Pets", "Presentes", "Impostos e taxas",
+    "Compras", "Assinaturas", "Impostos e taxas",
     "Dívidas e empréstimos", "Outras despesas"
   ],
   "income" => [
-    "Salário", "13º e bônus", "Freelance", "Vendas", "Investimentos", "Reembolsos",
-    "Presentes recebidos", "Outras receitas"
+    "Salário", "Freelance", "Vendas", "Investimentos", "Reembolsos",
+    "Outras receitas"
   ]
 }.freeze
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { calendarDays, formatDate, monthRange, today } from '@/services/date'
 import { monthName } from '@/services/summary'
 import type { Category } from '@/types/api'
@@ -19,6 +19,8 @@ const draft = reactive<Filters>({ ...props.filters })
 // true depois do primeiro clique no calendário, enquanto falta escolher o fim
 const choosingEnd = ref(false)
 const dialog = ref<HTMLDialogElement | null>(null)
+const categoriesOpen = ref(false)
+const categoryList = ref<HTMLElement | null>(null)
 
 const now = today()
 const start = draft.from || now
@@ -51,6 +53,29 @@ const periodText = computed(() => {
   if (draft.to) return `Até ${formatDate(draft.to)}`
   return 'Mostrando todas as datas. Clique nos dias para escolher.'
 })
+
+const categoryLabel = computed(
+  () =>
+    props.categories.find((c) => String(c.id) === draft.category_id)?.name ?? 'Todas as categorias',
+)
+
+async function toggleCategories() {
+  categoriesOpen.value = !categoriesOpen.value
+  if (!categoriesOpen.value) return
+  await nextTick()
+  categoryList.value?.scrollIntoView({ block: 'nearest' })
+}
+
+function chooseCategory(id: string) {
+  draft.category_id = id
+  categoriesOpen.value = false
+}
+
+// Com a lista de categorias aberta, o Esc fecha só a lista
+function escape() {
+  if (categoriesOpen.value) categoriesOpen.value = false
+  else emit('close')
+}
 
 function chooseKind(kind: string) {
   draft.kind = kind
@@ -91,6 +116,7 @@ function inRange(day: string): boolean {
 }
 
 function clear() {
+  categoriesOpen.value = false
   Object.assign(draft, { kind: '', category_id: '' })
   choosePeriod({ from: '', to: '' })
 }
@@ -103,7 +129,7 @@ onMounted(() => dialog.value?.showModal())
     ref="dialog"
     class="popup"
     aria-labelledby="filter-title"
-    @cancel.prevent="emit('close')"
+    @cancel.prevent="escape"
     @click.self="emit('close')"
   >
     <form @submit.prevent="emit('apply', { ...draft })">
@@ -121,7 +147,7 @@ onMounted(() => dialog.value?.showModal())
               :key="kind.label"
               type="button"
               class="option"
-              :class="{ active: draft.kind === kind.value }"
+              :class="[kind.value || 'all', { active: draft.kind === kind.value }]"
               :aria-pressed="draft.kind === kind.value"
               @click="chooseKind(kind.value)"
             >
@@ -197,28 +223,32 @@ onMounted(() => dialog.value?.showModal())
 
         <section>
           <h3>Categoria</h3>
-          <div class="options wrap">
-            <button
-              type="button"
-              class="option"
-              :class="{ active: !draft.category_id }"
-              :aria-pressed="!draft.category_id"
-              @click="draft.category_id = ''"
+          <button
+            type="button"
+            class="select"
+            aria-controls="category-list"
+            :aria-expanded="categoriesOpen"
+            :aria-label="`Categoria: ${categoryLabel}`"
+            @click="toggleCategories"
+          >
+            <span>{{ categoryLabel }}</span>
+            <span class="arrow" :class="{ open: categoriesOpen }" aria-hidden="true"></span>
+          </button>
+          <ul v-if="categoriesOpen" id="category-list" ref="categoryList" class="list">
+            <li
+              v-for="item in [{ id: '', name: 'Todas as categorias' }, ...options]"
+              :key="item.id"
             >
-              Todas as categorias
-            </button>
-            <button
-              v-for="category in options"
-              :key="category.id"
-              type="button"
-              class="option"
-              :class="{ active: draft.category_id === String(category.id) }"
-              :aria-pressed="draft.category_id === String(category.id)"
-              @click="draft.category_id = String(category.id)"
-            >
-              {{ category.name }}
-            </button>
-          </div>
+              <button
+                type="button"
+                :class="{ chosen: draft.category_id === String(item.id) }"
+                :aria-pressed="draft.category_id === String(item.id)"
+                @click="chooseCategory(String(item.id))"
+              >
+                {{ item.name }}
+              </button>
+            </li>
+          </ul>
         </section>
       </div>
 
@@ -345,6 +375,90 @@ h3 {
   color: #fff;
   background: var(--primary);
   border-color: var(--primary);
+}
+
+.option.all.active {
+  background: #6d28d9;
+  border-color: #8b5cf6;
+}
+
+.option.income.active {
+  background: #15803d;
+  border-color: #4ade80;
+}
+
+.option.expense.active {
+  background: #b91c1c;
+  border-color: #f87171;
+}
+
+.select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  color: var(--text);
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.select:hover,
+.select[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+
+.arrow {
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(45deg);
+}
+
+.arrow.open {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.list {
+  max-height: 200px;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.list button {
+  width: 100%;
+  padding: 9px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.list button:hover {
+  color: var(--text);
+  background: var(--border);
+}
+
+.list button.chosen {
+  color: #fff;
+  background: var(--primary);
 }
 
 .calendar {
