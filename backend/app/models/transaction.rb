@@ -5,12 +5,19 @@ class Transaction < ApplicationRecord
   belongs_to :category
 
   enum :kind, { income: 0, expense: 1 }, validate: true
+  enum :payment_method,
+       { pix: 0, debit_card: 1, credit_card: 2, cash: 3, bank_transfer: 4, boleto: 5, other: 6 },
+       validate: { allow_nil: true }
 
-  before_validation { self.description = description.to_s.strip }
+  before_validation do
+    self.description = description.to_s.strip
+    self.notes = notes.to_s.strip.presence
+  end
 
   validates :description, presence: true, length: { maximum: 120 }
   validates :amount_cents, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_AMOUNT_CENTS }
   validates :occurred_on, presence: true
+  validates :notes, length: { maximum: 500 }
   validate :occurred_on_must_be_reasonable
   validate :category_must_be_available_to_user
   validate :kind_must_match_category
@@ -20,7 +27,11 @@ class Transaction < ApplicationRecord
   def occurred_on_must_be_reasonable
     return if occurred_on.blank?
 
-    errors.add(:occurred_on, "must be between 2000 and 2100") unless occurred_on.year.between?(2000, 2100)
+    if occurred_on.year < 2000
+      errors.add(:occurred_on, "must be 2000 or later")
+    elsif occurred_on > Date.current
+      errors.add(:occurred_on, "can't be in the future")
+    end
   end
 
   def category_must_be_available_to_user

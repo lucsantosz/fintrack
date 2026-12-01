@@ -65,6 +65,26 @@ class Api::V1::TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "create saves the payment method and notes" do
+    post_transaction(payment_method: "pix", notes: "  Compra da semana  ")
+
+    assert_response :created
+    assert_equal "pix", response.parsed_body["payment_method"]
+    assert_equal "Compra da semana", response.parsed_body["notes"]
+  end
+
+  test "create rejects an invalid payment method" do
+    post_transaction(payment_method: "cheque_voador")
+
+    assert_response :unprocessable_entity
+  end
+
+  test "create rejects a future date" do
+    post_transaction(occurred_on: (Date.current + 2).iso8601)
+
+    assert_response :unprocessable_entity
+  end
+
   test "index lists only the current user's transactions" do
     make(description: "Minha")
     make(user: @other, category: @others_category, description: "Dele")

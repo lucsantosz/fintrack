@@ -1,6 +1,13 @@
 DEFAULT_CATEGORIES = {
-  "expense" => [ "Alimentação", "Transporte", "Lazer", "Saúde", "Moradia", "Educação", "Outras despesas" ],
-  "income" => [ "Salário", "Freelance", "Investimentos", "Outras receitas" ]
+  "expense" => [
+    "Alimentação", "Mercado", "Moradia", "Contas de casa", "Transporte", "Saúde", "Educação", "Lazer",
+    "Compras", "Assinaturas", "Impostos e taxas",
+    "Dívidas e empréstimos", "Outras despesas"
+  ],
+  "income" => [
+    "Salário", "Freelance", "Vendas", "Investimentos", "Reembolsos",
+    "Outras receitas"
+  ]
 }.freeze
 
 DEFAULT_CATEGORIES.each do |kind, names|
