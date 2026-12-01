@@ -16,7 +16,7 @@ async function logout() {
 <template>
   <div class="app-shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">F</span> FinTrack</div>
+      <div class="brand"><img src="@/assets/logo.png" alt="FinTrack" class="brand-logo" /></div>
 
       <nav class="nav">
         <RouterLink v-for="item in navItems" :key="item.label" :to="item.to" class="nav-link">
@@ -35,3 +35,21 @@ async function logout() {
     </main>
   </div>
 </template>
+
+<style scoped>
+.brand {
+  justify-content: center;
+}
+
+.brand-logo {
+  display: block;
+  width: 76px;
+  height: auto;
+}
+
+@media (max-width: 720px) {
+  .brand-logo {
+    width: 44px;
+  }
+}
+</style>
