@@ -23,3 +23,25 @@ export function dateError(value: string, limit = today()): string | null {
 
   return null
 }
+
+// Dias de um mês para o calendário; null são os espaços antes do dia 1 (semana começa no domingo)
+export function calendarDays(year: number, month: number): (string | null)[] {
+  const offset = new Date(Date.UTC(year, month - 1, 1)).getUTCDay()
+  const length = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const prefix = `${year}-${String(month).padStart(2, '0')}`
+
+  return [
+    ...Array<null>(offset).fill(null),
+    ...Array.from({ length }, (_, i) => `${prefix}-${String(i + 1).padStart(2, '0')}`),
+  ]
+}
+
+// Primeiro e último dia de um mês (0 = atual, -1 = anterior), sem passar de hoje
+export function monthRange(offset: number, reference = today()) {
+  const [year = 0, month = 1] = reference.split('-').map(Number)
+  const iso = (date: Date) => date.toISOString().slice(0, 10)
+  const from = iso(new Date(Date.UTC(year, month - 1 + offset, 1)))
+  const to = offset === 0 ? reference : iso(new Date(Date.UTC(year, month + offset, 0)))
+
+  return { from, to }
+}

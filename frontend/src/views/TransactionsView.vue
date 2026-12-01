@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { OhVueIcon, addIcons } from 'oh-vue-icons'
-import { IoAddCircleOutline } from 'oh-vue-icons/icons'
+import { CoListFilter, IoAddCircleOutline } from 'oh-vue-icons/icons'
 import { http } from '@/services/http'
 import { getErrorMessages } from '@/services/errors'
 import { formatCents } from '@/services/money'
 import { formatDate, today } from '@/services/date'
+import FilterDialog, { type Filters } from '@/components/FilterDialog.vue'
 import { PAYMENT_METHODS } from '@/services/payment'
 import type { Category, Transaction } from '@/types/api'
 
-addIcons(IoAddCircleOutline)
+addIcons(IoAddCircleOutline, CoListFilter)
 
 const PER_PAGE = 20
 
@@ -20,15 +21,48 @@ const page = ref(1)
 const loading = ref(true)
 const listErrors = ref<string[]>([])
 
+const filtersOpen = ref(false)
 const totals = ref<{ income: number; expense: number } | null>(null)
 
 const filters = reactive({ from: '', to: '', kind: '', category_id: '' })
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PER_PAGE)))
-const filterCategories = computed(() =>
-  categories.value.filter((c) => !filters.kind || c.kind === filters.kind),
-)
 const hasFilters = computed(() => Object.values(filters).some(Boolean))
+
+// Filtros ativos, mostrados como etiquetas
+const chips = computed(() => {
+  const list: { keys: (keyof Filters)[]; label: string }[] = []
+  if (filters.kind) {
+    list.push({ keys: ['kind'], label: filters.kind === 'income' ? 'Entradas' : 'Saídas' })
+  }
+  if (filters.from || filters.to) {
+    const label =
+      filters.from && filters.to
+        ? filters.from === filters.to
+          ? formatDate(filters.from)
+          : `${formatDate(filters.from)} a ${formatDate(filters.to)}`
+        : filters.from
+          ? `Desde ${formatDate(filters.from)}`
+          : `Até ${formatDate(filters.to)}`
+    list.push({ keys: ['from', 'to'], label })
+  }
+  if (filters.category_id) {
+    const category = categories.value.find((c) => String(c.id) === filters.category_id)
+    list.push({ keys: ['category_id'], label: category?.name ?? 'Categoria' })
+  }
+  return list
+})
+
+function removeFilter(keys: (keyof Filters)[]) {
+  for (const key of keys) filters[key] = ''
+  applyFilters()
+}
+
+function confirmFilters(chosen: Filters) {
+  Object.assign(filters, chosen)
+  filtersOpen.value = false
+  applyFilters()
+}
 
 const summary = computed(() => {
   const data = totals.value
@@ -52,38 +86,6 @@ const days = computed(() => {
   }
   return Array.from(groups, ([date, items]) => ({ date, items }))
 })
-
-const KINDS = [
-  { value: '', label: 'Todas' },
-  { value: 'income', label: 'Entradas' },
-  { value: 'expense', label: 'Saídas' },
-]
-
-// Primeiro e último dia de um mês (0 = atual, -1 = anterior), sem passar de hoje
-function monthRange(offset: number) {
-  const [year = 0, month = 1] = today().split('-').map(Number)
-  const iso = (date: Date) => date.toISOString().slice(0, 10)
-  const from = iso(new Date(Date.UTC(year, month - 1 + offset, 1)))
-  const to = offset === 0 ? today() : iso(new Date(Date.UTC(year, month + offset, 0)))
-  return { from, to }
-}
-
-const periods = computed(() => [
-  { label: 'Todo o período', from: '', to: '' },
-  { label: 'Este mês', ...monthRange(0) },
-  { label: 'Mês passado', ...monthRange(-1) },
-])
-
-function setPeriod(period: { from: string; to: string }) {
-  filters.from = period.from
-  filters.to = period.to
-  applyFilters()
-}
-
-function setKind(kind: string) {
-  filters.kind = kind
-  changeFilterKind()
-}
 
 function dayLabel(date: string): string {
   return date === today() ? `Hoje, ${formatDate(date)}` : formatDate(date)
@@ -165,11 +167,6 @@ function applyFilters() {
   loadTransactions()
 }
 
-function changeFilterKind() {
-  filters.category_id = ''
-  applyFilters()
-}
-
 function clearFilters() {
   Object.assign(filters, { from: '', to: '', kind: '', category_id: '' })
   applyFilters()
@@ -203,14 +200,27 @@ onMounted(() => {
       <h1>Transações</h1>
       <p class="muted">Suas receitas e despesas.</p>
     </div>
-    <RouterLink
-      class="add"
-      :to="{ name: 'transaction-new' }"
-      aria-label="Nova transação"
-      title="Nova transação"
-    >
-      <OhVueIcon name="io-add-circle-outline" :scale="1.8" aria-hidden="true" />
-    </RouterLink>
+    <div class="header-actions">
+      <button
+        type="button"
+        class="filter-toggle"
+        :class="{ active: chips.length }"
+        aria-label="Filtrar"
+        title="Filtrar"
+        aria-haspopup="dialog"
+        @click="filtersOpen = true"
+      >
+        <OhVueIcon name="co-list-filter" aria-hidden="true" />
+      </button>
+      <RouterLink
+        class="add"
+        :to="{ name: 'transaction-new' }"
+        aria-label="Nova transação"
+        title="Nova transação"
+      >
+        <OhVueIcon name="io-add-circle-outline" :scale="1.8" aria-hidden="true" />
+      </RouterLink>
+    </div>
   </header>
 
   <section class="summary" aria-label="Resumo">
@@ -219,66 +229,30 @@ onMounted(() => {
       <strong>{{ card.value }}</strong>
     </div>
   </section>
-  <p class="hint">Os totais consideram os filtros aplicados.</p>
-
-  <section class="panel">
-    <div class="shortcuts">
-      <div class="segmented" role="group" aria-label="Tipo de movimentação">
-        <button
-          v-for="option in KINDS"
-          :key="option.label"
-          type="button"
-          :class="{ active: filters.kind === option.value }"
-          :aria-pressed="filters.kind === option.value"
-          @click="setKind(option.value)"
-        >
-          {{ option.label }}
-        </button>
-      </div>
-      <div class="segmented" role="group" aria-label="Período">
-        <button
-          v-for="period in periods"
-          :key="period.label"
-          type="button"
-          :class="{ active: filters.from === period.from && filters.to === period.to }"
-          :aria-pressed="filters.from === period.from && filters.to === period.to"
-          @click="setPeriod(period)"
-        >
-          {{ period.label }}
-        </button>
-      </div>
-    </div>
-
-    <div class="grid">
-      <label class="field">
-        <span>Data inicial</span>
-        <input v-model="filters.from" type="date" @change="applyFilters" />
-      </label>
-      <label class="field">
-        <span>Data final</span>
-        <input v-model="filters.to" type="date" @change="applyFilters" />
-      </label>
-      <label class="field">
-        <span>Categoria</span>
-        <select v-model="filters.category_id" @change="applyFilters">
-          <option value="">Todas as categorias</option>
-          <option
-            v-for="category in filterCategories"
-            :key="category.id"
-            :value="String(category.id)"
-          >
-            {{ category.name }}
-          </option>
-        </select>
-      </label>
-      <button type="button" class="btn clear" :disabled="!hasFilters" @click="clearFilters">
-        Limpar filtros
+  <div class="applied">
+    <template v-if="hasFilters">
+      <span class="applied-title">Filtrando por:</span>
+      <button
+        v-for="chip in chips"
+        :key="chip.label"
+        type="button"
+        class="chip"
+        :aria-label="`Remover filtro: ${chip.label}`"
+        @click="removeFilter(chip.keys)"
+      >
+        {{ chip.label }} <span aria-hidden="true">×</span>
       </button>
-    </div>
-    <p v-if="filters.from && filters.to && filters.from > filters.to" class="errors-inline">
-      A data inicial está depois da data final.
-    </p>
-  </section>
+      <button type="button" class="link" @click="clearFilters">Limpar filtros</button>
+    </template>
+  </div>
+
+  <FilterDialog
+    v-if="filtersOpen"
+    :filters="filters"
+    :categories="categories"
+    @apply="confirmFilters"
+    @close="filtersOpen = false"
+  />
 
   <ul v-if="listErrors.length" class="errors" role="alert">
     <li v-for="message in listErrors" :key="message">{{ message }}</li>
@@ -293,7 +267,7 @@ onMounted(() => {
     <p class="muted">
       {{
         hasFilters
-          ? 'Mude o período ou limpe os filtros.'
+          ? 'Mude ou limpe os filtros.'
           : 'Clique no ícone de “+” para registrar uma entrada ou saída.'
       }}
     </p>
@@ -381,7 +355,6 @@ onMounted(() => {
 }
 
 .total,
-.panel,
 .empty,
 .day {
   background: var(--surface);
@@ -425,81 +398,74 @@ onMounted(() => {
   color: var(--danger);
 }
 
-.hint {
-  margin: 8px 0 16px;
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.filter-toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.filter-toggle :deep(svg) {
+  width: 24px;
+  height: 24px;
+}
+
+.filter-toggle:hover {
+  color: #fff;
+}
+
+.filter-toggle.active {
+  color: var(--accent);
+}
+
+.applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.applied:empty {
+  margin: 8px 0;
+}
+
+.applied-title {
   font-size: 0.8rem;
   color: var(--muted);
 }
 
-.panel {
-  display: grid;
-  gap: 16px;
-  margin-bottom: 16px;
-  padding: 16px;
-}
-
-.shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.segmented {
-  display: flex;
-  flex-wrap: wrap;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--input);
-}
-
-.segmented button {
+.chip {
+  padding: 5px 10px;
   font: inherit;
-  font-size: 0.85rem;
-  padding: 8px 14px;
-  background: transparent;
-  border: 0;
-  color: var(--muted);
+  font-size: 0.8rem;
+  color: var(--text);
+  background: #101c2e;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
-.segmented button.active {
-  background: var(--primary);
-  color: #fff;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  align-items: end;
-  gap: 12px;
-}
-
-.field input,
-.field select {
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  font: inherit;
-  padding: 8px 10px;
-  background: var(--input);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.clear {
-  height: 40px;
-  padding-block: 0;
+.chip span {
+  margin-left: 6px;
+  color: var(--accent);
 }
 
 .errors {
   margin-bottom: 8px;
-}
-
-.errors-inline {
-  color: var(--danger);
-  font-size: 0.85rem;
 }
 
 .empty {
