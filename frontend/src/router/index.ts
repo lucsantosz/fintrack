@@ -33,6 +33,18 @@ const router = createRouter({
           component: () => import('@/views/TransactionsView.vue'),
         },
         {
+          path: 'transacoes/nova',
+          name: 'transaction-new',
+          component: () => import('@/views/TransactionFormView.vue'),
+          meta: { section: 'transactions' },
+        },
+        {
+          path: 'transacoes/:id(\\d+)/editar',
+          name: 'transaction-edit',
+          component: () => import('@/views/TransactionFormView.vue'),
+          meta: { section: 'transactions' },
+        },
+        {
           path: 'categorias',
           name: 'categories',
           component: () => import('@/views/CategoriesView.vue'),

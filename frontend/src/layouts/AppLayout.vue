@@ -43,6 +43,7 @@ async function logout() {
             :key="item.name"
             :to="{ name: item.name }"
             class="nav-link"
+            :class="{ 'router-link-active': $route.meta.section === item.name }"
           >
             {{ item.label }}
           </RouterLink>

@@ -61,11 +61,11 @@ module Api
       end
 
       def transaction_params
-        params.expect(transaction: %i[category_id kind description amount_cents occurred_on])
+        params.expect(transaction: %i[category_id kind description amount_cents occurred_on payment_method notes])
       end
 
       def transaction_json(transaction)
-        transaction.as_json(only: %i[id kind description amount_cents occurred_on])
+        transaction.as_json(only: %i[id kind description amount_cents occurred_on payment_method notes])
                    .merge("category" => transaction.category.as_json(only: %i[id name kind]))
       end
     end

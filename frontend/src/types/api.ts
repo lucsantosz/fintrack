@@ -25,16 +25,21 @@ export interface Category {
   default: boolean
 }
 
+export type PaymentMethod =
+  'pix' | 'debit_card' | 'credit_card' | 'cash' | 'bank_transfer' | 'boleto' | 'other'
+
 export interface Transaction {
   id: number
   kind: Kind
   description: string
   amount_cents: number
   occurred_on: string
+  payment_method: PaymentMethod | null
+  notes: string | null
   category: Pick<Category, 'id' | 'name' | 'kind'>
 }
 
 export type TransactionPayload = Pick<
   Transaction,
-  'kind' | 'description' | 'amount_cents' | 'occurred_on'
+  'kind' | 'description' | 'amount_cents' | 'occurred_on' | 'payment_method' | 'notes'
 > & { category_id: number }
