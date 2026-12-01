@@ -27,6 +27,31 @@ const router = createRouter({
           name: 'dashboard',
           component: () => import('@/views/DashboardView.vue'),
         },
+        {
+          path: 'transacoes',
+          name: 'transactions',
+          component: () => import('@/views/TransactionsView.vue'),
+        },
+        {
+          path: 'categorias',
+          name: 'categories',
+          component: () => import('@/views/CategoriesView.vue'),
+        },
+        {
+          path: 'relatorios',
+          name: 'reports',
+          component: () => import('@/views/ReportsView.vue'),
+        },
+        {
+          path: 'perfil',
+          name: 'profile',
+          component: () => import('@/views/ProfileView.vue'),
+        },
+        {
+          path: 'configuracoes',
+          name: 'settings',
+          component: () => import('@/views/SettingsView.vue'),
+        },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },

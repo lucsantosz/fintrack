@@ -1,20 +1,18 @@
-<script setup lang="ts">
-import { useAuthStore } from '@/stores/auth'
-
-const auth = useAuthStore()
-</script>
-
 <template>
   <header class="page-header">
-    <h1>Dashboard</h1>
-    <p class="muted">Seu resumo financeiro aparece aqui.</p>
+    <h1>Visão geral</h1>
+    <p class="muted">Resumo das suas finanças.</p>
   </header>
 
+  <section class="stats">
+    <div v-for="label in ['Receitas', 'Despesas', 'Saldo']" :key="label" class="stat">
+      <span class="muted">{{ label }}</span>
+      <strong>—</strong>
+    </div>
+  </section>
+
   <section class="card">
-    <h2>Conectado</h2>
-    <p>
-      Você está logado como <strong>{{ auth.user?.name }}</strong> ({{ auth.user?.email }}).
-    </p>
-    <p class="muted">Os indicadores e os gráficos entram nas próximas etapas.</p>
+    <h2>Gráficos</h2>
+    <p class="muted">Os valores e os gráficos ainda estão em desenvolvimento.</p>
   </section>
 </template>

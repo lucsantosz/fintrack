@@ -5,7 +5,24 @@ import { useAuthStore } from '@/stores/auth'
 const auth = useAuthStore()
 const router = useRouter()
 
-const navItems = [{ label: 'Dashboard', to: { name: 'dashboard' } }]
+const navGroups = [
+  {
+    title: 'Finanças',
+    items: [
+      { label: 'Visão geral', name: 'dashboard' },
+      { label: 'Transações', name: 'transactions' },
+      { label: 'Categorias', name: 'categories' },
+      { label: 'Relatórios', name: 'reports' },
+    ],
+  },
+  {
+    title: 'Conta',
+    items: [
+      { label: 'Perfil', name: 'profile' },
+      { label: 'Configurações', name: 'settings' },
+    ],
+  },
+]
 
 async function logout() {
   auth.logout()
@@ -19,9 +36,17 @@ async function logout() {
       <div class="brand"><img src="@/assets/logo.png" alt="FinTrack" class="brand-logo" /></div>
 
       <nav class="nav">
-        <RouterLink v-for="item in navItems" :key="item.label" :to="item.to" class="nav-link">
-          {{ item.label }}
-        </RouterLink>
+        <template v-for="group in navGroups" :key="group.title">
+          <span class="nav-title">{{ group.title }}</span>
+          <RouterLink
+            v-for="item in group.items"
+            :key="item.name"
+            :to="{ name: item.name }"
+            class="nav-link"
+          >
+            {{ item.label }}
+          </RouterLink>
+        </template>
       </nav>
 
       <div class="sidebar-footer">
